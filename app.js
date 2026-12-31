@@ -1,7 +1,7 @@
 import { dados, modoTeste } from "./dados.js";
 
 const $ = (s) => document.querySelector(s);
-const TIPOS = { fio: "Fio", linha: "Linha", tinta: "Tinta", outro: "Outro" };
+const TIPOS = { fio: "Fio", tinta: "Tinta", outro: "Outro" };
 const TEXTOS = { nome: 80, marca: 60, cor: 40, fio: 40, espessura: 30, agulha: 30, lote: 40, notas: 500 };
 let itens = [], filtro = "todos", editando = null;
 
@@ -39,7 +39,6 @@ function limpar(i) {
 
 const DESENHOS = {
   fio: (c) => `<circle cx="50" cy="52" r="32" fill="${c}"/><g fill="none" stroke="#4E3550" stroke-opacity=".35" stroke-width="2"><path d="M24 34Q55 45 68 80M36 24Q70 38 79 66M20 50Q42 58 48 83M25 70Q45 40 75 33M38 81Q55 55 82 49"/></g><path d="M70 75q12 16 24 8" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`,
-  linha: (c) => `<rect x="30" y="26" width="40" height="50" fill="${c}"/><path d="M30 36l40 6M30 48l40 6M30 60l40 6" stroke="#4E3550" stroke-opacity=".35" stroke-width="2"/><rect x="22" y="16" width="56" height="12" rx="6" fill="#D9A77C"/><rect x="22" y="74" width="56" height="12" rx="6" fill="#D9A77C"/>`,
   tinta: (c) => `<rect x="38" y="10" width="24" height="14" rx="3" fill="#4E3550"/><path d="M34 24h32l8 58q0 8-8 8H34q-8 0-8-8z" fill="${c}"/><rect x="34" y="46" width="32" height="24" rx="5" fill="#FFFDF8"/>`,
   outro: (c) => `<circle cx="50" cy="50" r="34" fill="${c}"/><g fill="#FFFDF8"><circle cx="40" cy="40" r="5"/><circle cx="60" cy="40" r="5"/><circle cx="40" cy="60" r="5"/><circle cx="60" cy="60" r="5"/></g>`,
 };
@@ -86,7 +85,7 @@ function filtros() {
 
 const form = $("#form-item");
 const soFio = () => {
-  const temFio = ["fio", "linha"].includes(form.elements.tipo.value);
+  const temFio = ["fio"].includes(form.elements.tipo.value);
   document.querySelectorAll(".so-fio").forEach((e) => (e.hidden = !temFio));
   $("#outro-fio").hidden = !temFio || form.elements.fioOpcao.value !== "Outro";
 };
