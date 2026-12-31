@@ -49,6 +49,12 @@ small{display:block}
 #medida-resultado{display:block;margin:18px 0 4px;font-weight:700;overflow-wrap:anywhere}
 #conversor .dupla{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:380px){#conversor .dupla{grid-template-columns:1fr}}
+#calculadora small{margin-top:12px}
+#erro-preco{color:#9c3148}
+#resumo-preco{margin:18px 0 0}
+#resumo-preco div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+#resumo-preco dd{margin:0;text-align:right;overflow-wrap:anywhere}
+#resumo-preco .destaque{border-top:2px dashed var(--lilas);margin-top:8px;padding-top:10px;font-weight:700}
 #novo{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 6px 16px #4e355055;margin:0}
 dialog{width:min(460px,94vw);max-height:92dvh;border:4px dashed var(--rosa);border-radius:24px;background:var(--papel);color:var(--tinta);padding:18px}
 dialog::backdrop{background:#4e355088}

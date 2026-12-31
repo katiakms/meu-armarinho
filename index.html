@@ -24,6 +24,7 @@
     <button class="link" type="button" id="abrir-armario">Armário</button>
     <button class="link" type="button" id="abrir-compras">Lista de compras</button>
     <button class="link" type="button" id="abrir-conversor">Conversor de medidas</button>
+    <button class="link" type="button" id="abrir-calculadora">Calculadora de preço</button>
   </div>
 </nav>
 
@@ -83,6 +84,25 @@
       <label>Para <select id="medida-para"></select></label>
     </div>
     <output id="medida-resultado" aria-live="polite"></output>
+  </section>
+</main>
+
+<main id="calculadora" hidden>
+  <section class="cartao">
+    <h2>Calculadora de preço</h2>
+    <label>Materiais usados (R$) <input id="preco-materiais" type="text" inputmode="decimal" maxlength="18" placeholder="0,00"></label>
+    <label>Outras despesas (R$) <input id="preco-despesas" type="text" inputmode="decimal" maxlength="18" placeholder="0,00"></label>
+    <label>Horas trabalhadas <input id="preco-horas" type="text" inputmode="decimal" maxlength="18" placeholder="Ex.: 1,5"></label>
+    <label>Valor por hora (R$) <input id="preco-hora" type="text" inputmode="decimal" maxlength="18" placeholder="0,00"></label>
+    <label>Lucro sobre o custo (%) <input id="preco-percentual" type="text" inputmode="decimal" maxlength="18" placeholder="0"></label>
+    <small>Valores em branco contam como zero. O lucro é calculado sobre o custo total.</small>
+    <p id="erro-preco" role="alert" hidden></p>
+    <dl id="resumo-preco" aria-live="polite">
+      <div><dt>Mão de obra</dt><dd id="preco-mao-obra"></dd></div>
+      <div><dt>Custo total</dt><dd id="preco-custo"></dd></div>
+      <div><dt>Lucro</dt><dd id="preco-lucro"></dd></div>
+      <div class="destaque"><dt>Preço sugerido</dt><dd id="preco-sugerido"></dd></div>
+    </dl>
   </section>
 </main>
 

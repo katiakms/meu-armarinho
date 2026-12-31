@@ -19,6 +19,12 @@ lista.
 No menu, abra **Conversor de medidas** para converter comprimentos e pesos,
 incluindo polegadas, jardas, milhas, onças e libras.
 
+## Calculadora de preço
+
+Informe os custos dos materiais, outras despesas, o tempo trabalhado, o valor
+por hora e o percentual de lucro. A calculadora mostra o custo e um preço
+sugerido, com o lucro calculado sobre o custo total.
+
 ## Sua conta
 
 Em **Minha conta**, você pode sair ou excluir sua conta. A exclusão apaga

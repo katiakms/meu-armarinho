@@ -345,7 +345,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 function mostrarPagina(pagina) {
-  for (const id of ["armario", "conta", "compras", "conversor"]) $(`#${id}`).hidden = id !== pagina;
+  for (const id of ["armario", "conta", "compras", "conversor", "calculadora"]) $(`#${id}`).hidden = id !== pagina;
   fecharMenu();
 }
 $("#abrir-conta").hidden = modoTeste;
@@ -364,6 +364,10 @@ $("#abrir-compras").onclick = () => {
 $("#abrir-conversor").onclick = () => {
   mostrarPagina("conversor");
   $("#medida-valor").focus();
+};
+$("#abrir-calculadora").onclick = () => {
+  mostrarPagina("calculadora");
+  $("#preco-materiais").focus();
 };
 
 const MEDIDAS = {
@@ -412,6 +416,46 @@ medidaTipo.onchange = atualizarMedidas;
 medidaValor.oninput = converterMedida;
 medidaDe.onchange = medidaPara.onchange = converterMedida;
 atualizarMedidas();
+
+const camposPreco = {
+  materiais: $("#preco-materiais"), despesas: $("#preco-despesas"),
+  horas: $("#preco-horas"), hora: $("#preco-hora"), percentual: $("#preco-percentual"),
+};
+function lerDecimal(campo, casas) {
+  const texto = campo.value.trim();
+  if (!texto) return 0n;
+  if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(texto)) return null;
+  const [inteiro, fracao = ""] = texto.replace(",", ".").split(".");
+  if (fracao.length > casas) return null;
+  return BigInt(inteiro || "0") * (10n ** BigInt(casas)) + BigInt(fracao.padEnd(casas, "0"));
+}
+const arredondar = (valor, divisor) => (valor + divisor / 2n) / divisor;
+const reais = (centavos) => `R$ ${(centavos / 100n).toLocaleString("pt-BR")},${String(centavos % 100n).padStart(2, "0")}`;
+
+function calcularPreco() {
+  const valores = Object.fromEntries(Object.entries(camposPreco).map(([nome, campo]) => {
+    const valor = lerDecimal(campo, nome === "horas" || nome === "percentual" ? 4 : 2);
+    if (valor === null) campo.setAttribute("aria-invalid", "true");
+    else campo.removeAttribute("aria-invalid");
+    return [nome, valor];
+  }));
+  const invalido = Object.values(valores).some((valor) => valor === null);
+  $("#erro-preco").hidden = !invalido;
+  $("#resumo-preco").hidden = invalido;
+  if (invalido) {
+    $("#erro-preco").textContent = "Use números não negativos: até duas casas decimais para valores e quatro para horas e lucro.";
+    return;
+  }
+  const maoDeObra = arredondar(valores.horas * valores.hora, 10000n);
+  const custo = valores.materiais + valores.despesas + maoDeObra;
+  const lucro = arredondar(custo * valores.percentual, 1000000n);
+  $("#preco-mao-obra").textContent = reais(maoDeObra);
+  $("#preco-custo").textContent = reais(custo);
+  $("#preco-lucro").textContent = reais(lucro);
+  $("#preco-sugerido").textContent = reais(custo + lucro);
+}
+Object.values(camposPreco).forEach((campo) => (campo.oninput = calcularPreco));
+calcularPreco();
 
 function desenharCompras() {
   const lista = $("#lista-compras");
@@ -517,6 +561,7 @@ dados.iniciar((logado, email) => {
   $("#conta").hidden = true;
   $("#compras").hidden = true;
   $("#conversor").hidden = true;
+  $("#calculadora").hidden = true;
   menu.hidden = !logado;
   fecharMenu();
   $("#email-conta").textContent = email || "";
@@ -527,6 +572,8 @@ dados.iniciar((logado, email) => {
   } else {
     compras = [];
     $("#form-compra").reset();
+    Object.values(camposPreco).forEach((campo) => (campo.value = ""));
+    calcularPreco();
     desenharCompras();
     status(false);
   }
