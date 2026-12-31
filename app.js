@@ -156,6 +156,17 @@ form.elements.cor.oninput = () => {
 };
 form.elements.tom.oninput = () => (form.elements.temTom.checked = true);
 
+form.onsubmit = (e) => {
+  if (e.submitter?.value !== "salvar") return;
+  e.preventDefault();
+  const campos = Object.fromEntries(new FormData(form));
+  campos.tom = form.elements.temTom.checked ? campos.tom : "";
+  const item = limpar({ ...editando, ...campos, id: editando?.id || dados.novoId() });
+  dados.salvar(item).catch(falha);
+  $("#editor").close();
+  editando = null;
+};
+
 $("#apagar").onclick = () => {
   if (!confirm("Apagar este item?")) return;
   dados.apagar(editando.id).catch(falha);
