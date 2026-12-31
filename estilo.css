@@ -13,6 +13,7 @@ h1{font-size:2rem}
 #menu-lateral.aberto{transform:translateX(0);box-shadow:4px 0 16px #4e355033}
 #botao-menu{position:absolute;top:calc(12px + env(safe-area-inset-top));left:100%;width:44px;height:44px;background:var(--papel);color:var(--tinta);border:2px solid var(--rosa);border-left:0;border-radius:0 12px 12px 0;font-size:1.4rem;cursor:pointer}
 #painel-menu{padding:calc(20px + env(safe-area-inset-top)) 16px 16px}
+#painel-menu .link{display:block;text-align:left}
 @media (prefers-reduced-motion:reduce){#menu-lateral{transition:none}}
 main,.cartao{max-width:900px;margin:16px auto;padding:0 16px}
 .cartao{max-width:380px;background:var(--papel);padding:20px;border:3px dashed var(--lilas);border-radius:22px}
@@ -39,6 +40,9 @@ small{display:block}
 .zona-perigo p{font-size:.9rem}
 #excluir-conta{color:#9c3148}
 #erro-exclusao{color:#9c3148}
+#medida-resultado{display:block;margin:18px 0 4px;font-weight:700;overflow-wrap:anywhere}
+#conversor .dupla{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:380px){#conversor .dupla{grid-template-columns:1fr}}
 #novo{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 6px 16px #4e355055;margin:0}
 dialog{width:min(460px,94vw);max-height:92dvh;border:4px dashed var(--rosa);border-radius:24px;background:var(--papel);color:var(--tinta);padding:18px}
 dialog::backdrop{background:#4e355088}

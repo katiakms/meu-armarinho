@@ -29,6 +29,10 @@ Novos itens começam sem unidade. Fios podem usar novelo ou metros, tintas
 unidade e tecidos metros. Em Outros, permanecem as opções anteriores.
 Ao editar um item com unidade antiga incompatível, escolha outra unidade.
 
+CONVERSOR
+No menu lateral, o conversor transforma medidas de comprimento e peso,
+incluindo polegadas, milhas, onças e libras. Ele também funciona sem internet.
+
 FOTOS
 Cada item pode ter uma foto de até 15 MB, tirada pela câmera em celulares
 compatíveis ou escolhida da galeria. O aplicativo reduz a imagem antes de

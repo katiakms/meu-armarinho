@@ -318,6 +318,94 @@ function fecharMenu() {
   mostrarMenu(false);
 }
 
+menu.addEventListener("pointerenter", (e) => {
+  if (e.pointerType === "mouse") mostrarMenu(true);
+});
+menu.addEventListener("pointerleave", (e) => {
+  if (e.pointerType === "mouse" && !menuFixado && !painelMenu.contains(document.activeElement)) fecharMenu();
+});
+botaoMenu.onclick = () => {
+  menuFixado = !menuFixado;
+  mostrarMenu(menuFixado);
+};
+menu.addEventListener("focusout", (e) => {
+  if (!menu.contains(e.relatedTarget)) fecharMenu();
+});
+document.addEventListener("click", (e) => {
+  if (!menu.contains(e.target)) fecharMenu();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && botaoMenu.getAttribute("aria-expanded") === "true") {
+    fecharMenu();
+    botaoMenu.focus();
+  }
+});
+
+function mostrarPagina(pagina) {
+  for (const id of ["armario", "conta", "conversor"]) $(`#${id}`).hidden = id !== pagina;
+  fecharMenu();
+}
+$("#abrir-conta").hidden = modoTeste;
+$("#abrir-conta").onclick = () => {
+  mostrarPagina("conta");
+  $("#titulo-conta").focus();
+};
+$("#abrir-armario").onclick = () => {
+  mostrarPagina("armario");
+  $("#busca").focus();
+};
+$("#abrir-conversor").onclick = () => {
+  mostrarPagina("conversor");
+  $("#medida-valor").focus();
+};
+
+const MEDIDAS = {
+  comprimento: {
+    m: ["Metros (m)", 1], cm: ["Centímetros (cm)", 0.01], mm: ["Milímetros (mm)", 0.001],
+    km: ["Quilômetros (km)", 1000], in: ["Polegadas (in)", 0.0254], ft: ["Pés (ft)", 0.3048],
+    yd: ["Jardas (yd)", 0.9144], mi: ["Milhas (mi)", 1609.344],
+  },
+  peso: { g: ["Gramas (g)", 1], kg: ["Quilogramas (kg)", 1000], oz: ["Onças (oz)", 28.349523125], lb: ["Libras (lb)", 453.59237] },
+};
+const medidaTipo = $("#medida-tipo");
+const medidaValor = $("#medida-valor");
+const medidaDe = $("#medida-de");
+const medidaPara = $("#medida-para");
+
+function converterMedida() {
+  const resultado = $("#medida-resultado");
+  const texto = medidaValor.value.trim();
+  if (!texto) {
+    resultado.textContent = "Digite um valor para converter.";
+    return;
+  }
+  if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(texto)) {
+    resultado.textContent = "Digite um valor válido igual ou maior que zero.";
+    return;
+  }
+  const unidades = MEDIDAS[medidaTipo.value];
+  const valor = Number(texto.replace(",", "."));
+  const convertido = valor * (unidades[medidaDe.value][1] / unidades[medidaPara.value][1]);
+  if (!Number.isFinite(convertido) || (valor === 0 && /[1-9]/.test(texto)) || (valor !== 0 && convertido === 0)) {
+    resultado.textContent = "Valor fora do intervalo permitido.";
+    return;
+  }
+  resultado.textContent = `${convertido.toLocaleString("pt-BR", { maximumSignificantDigits: 12 })} ${medidaPara.value}`;
+}
+
+function atualizarMedidas() {
+  const unidades = Object.entries(MEDIDAS[medidaTipo.value]);
+  for (const campo of [medidaDe, medidaPara]) {
+    campo.replaceChildren(...unidades.map(([sigla, [nome]]) => new Option(nome, sigla)));
+  }
+  medidaPara.selectedIndex = 1;
+  converterMedida();
+}
+medidaTipo.onchange = atualizarMedidas;
+medidaValor.oninput = converterMedida;
+medidaDe.onchange = medidaPara.onchange = converterMedida;
+atualizarMedidas();
+
 if (!modoTeste) {
   const login = $("#form-login");
   const exclusao = $("#confirmar-exclusao");
@@ -329,39 +417,6 @@ if (!modoTeste) {
   $("#esqueci").onclick = () => {
     if (!login.elements.email.reportValidity()) return;
     dados.recuperar(campos()[0]).then(() => avisar("Se houver conta, enviamos um e-mail.")).catch(falha);
-  };
-  menu.addEventListener("pointerenter", (e) => {
-    if (e.pointerType === "mouse") mostrarMenu(true);
-  });
-  menu.addEventListener("pointerleave", (e) => {
-    if (e.pointerType === "mouse" && !menuFixado && !painelMenu.contains(document.activeElement)) fecharMenu();
-  });
-  botaoMenu.onclick = () => {
-    menuFixado = !menuFixado;
-    mostrarMenu(menuFixado);
-  };
-  menu.addEventListener("focusout", (e) => {
-    if (!menu.contains(e.relatedTarget)) fecharMenu();
-  });
-  document.addEventListener("click", (e) => {
-    if (!menu.contains(e.target)) fecharMenu();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && botaoMenu.getAttribute("aria-expanded") === "true") {
-      fecharMenu();
-      botaoMenu.focus();
-    }
-  });
-  $("#abrir-conta").onclick = () => {
-    $("#armario").hidden = true;
-    $("#conta").hidden = false;
-    $("#voltar-armario").focus();
-    fecharMenu();
-  };
-  $("#voltar-armario").onclick = () => {
-    $("#conta").hidden = true;
-    $("#armario").hidden = false;
-    botaoMenu.focus();
   };
   $("#sair").onclick = async () => {
     $("#sair").disabled = true;
@@ -399,7 +454,8 @@ dados.iniciar((logado, email) => {
   $("#entrada").hidden = logado;
   $("#armario").hidden = !logado;
   $("#conta").hidden = true;
-  menu.hidden = !logado || modoTeste;
+  $("#conversor").hidden = true;
+  menu.hidden = !logado;
   fecharMenu();
   $("#email-conta").textContent = email || "";
   if (!logado && $("#confirmar-exclusao").open) $("#confirmar-exclusao").close();

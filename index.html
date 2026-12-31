@@ -21,6 +21,8 @@
   <div id="painel-menu" hidden>
     <h2>Menu</h2>
     <button class="link" type="button" id="abrir-conta">Minha conta</button>
+    <button class="link" type="button" id="abrir-armario">Armário</button>
+    <button class="link" type="button" id="abrir-conversor">Conversor de medidas</button>
   </div>
 </nav>
 
@@ -45,15 +47,29 @@
 
 <main id="conta" hidden>
   <section class="cartao">
-    <h2>Minha conta</h2>
+    <h2 id="titulo-conta" tabindex="-1">Minha conta</h2>
     <p id="email-conta"></p>
-    <button class="botao leve" type="button" id="voltar-armario">Voltar ao armário</button>
     <button class="botao leve" type="button" id="sair">Sair</button>
     <div class="zona-perigo">
       <h3>Excluir conta</h3>
       <p>Esta ação apaga sua conta e todos os itens salvos. Ela não pode ser desfeita.</p>
       <button class="link" type="button" id="excluir-conta">Excluir minha conta</button>
     </div>
+  </section>
+</main>
+
+<main id="conversor" hidden>
+  <section class="cartao">
+    <h2>Conversor de medidas</h2>
+    <label>Tipo de medida
+      <select id="medida-tipo"><option value="comprimento">Comprimento</option><option value="peso">Peso</option></select>
+    </label>
+    <label>Valor <input id="medida-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="Digite um valor"></label>
+    <div class="dupla">
+      <label>De <select id="medida-de"></select></label>
+      <label>Para <select id="medida-para"></select></label>
+    </div>
+    <output id="medida-resultado" aria-live="polite"></output>
   </section>
 </main>
 
