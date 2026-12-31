@@ -4,7 +4,11 @@ service cloud.firestore {
     match /usuarios/{uid}/itens/{item} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['tipo','tom','quantidade','unidade','nome','marca','cor','fio','espessura','agulha','lote','notas'])
+        && request.resource.data.keys().hasOnly(['tipo','tom','quantidade','unidade','nome','marca','cor','fio','espessura','agulha','lote','notas','foto'])
+        && (!('foto' in request.resource.data)
+          || (request.resource.data.foto is string
+            && request.resource.data.foto.size() <= 160000
+            && request.resource.data.foto.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}')))
         && request.resource.data.quantidade is number;
     }
   }

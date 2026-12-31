@@ -1,9 +1,18 @@
 import { dados, modoTeste } from "./dados.js";
 
 const $ = (s) => document.querySelector(s);
-const TIPOS = { fio: "Fio", tinta: "Tinta", outro: "Outro" };
+const TIPOS = { fio: "Fios", tinta: "Tintas", tecido: "Tecidos", outro: "Outros" };
+const UNIDADES = { "": "--", novelos: "Novelo", unidades: "Unidade", g: "Gramas", m: "Metros" };
+const UNIDADES_POR_TIPO = {
+  fio: ["novelos", "m"],
+  tinta: ["unidades"],
+  tecido: ["m"],
+  outro: ["novelos", "unidades", "g", "m"],
+};
+const MAX_FOTO = 160000;
 const TEXTOS = { nome: 80, marca: 60, cor: 40, fio: 40, espessura: 30, agulha: 30, lote: 40, notas: 500 };
 let itens = [], filtro = "todos", editando = null;
+let foto = "", processamentoFoto = 0;
 
 function avisar(texto) {
   const a = $("#aviso");
@@ -15,31 +24,39 @@ function avisar(texto) {
 
 const ERROS = {
   "auth/invalid-credential": "E-mail ou senha incorretos.",
+  "auth/wrong-password": "Senha incorreta.",
   "auth/email-already-in-use": "Esse e-mail já tem conta.",
   "auth/weak-password": "A senha precisa de pelo menos 6 caracteres.",
+  "auth/too-many-requests": "Muitas tentativas ou atividade incomum. Aguarde um tempo e tente novamente.",
   "auth/network-request-failed": "Sem internet. O primeiro acesso precisa de conexão.",
   "auth/invalid-email": "E-mail inválido.",
   "permission-denied": "Acesso negado. Confira as regras do Firestore.",
   QuotaExceededError: "O espaço do navegador está cheio. Tente sem foto.",
 };
-const falha = (e) => avisar(ERROS[e.code] || ERROS[e.name] || e.message);
+const mensagemErro = (e) => ERROS[e.code] || ERROS[e.name] || e.message;
+const falha = (e) => avisar(mensagemErro(e));
 
-// Garante formato e tamanho, inclusive de cópias restauradas.
+// Garante formato e tamanho dos dados.
 function limpar(i) {
   const r = {
     id: /^[\w-]{1,60}$/.test(i.id) ? i.id : dados.novoId(),
     tipo: Object.hasOwn(TIPOS, i.tipo) ? i.tipo : "outro",
     tom: /^#[0-9a-f]{6}$/i.test(i.tom) ? i.tom : "",
     quantidade: Math.max(0, Number(i.quantidade) || 0),
-    unidade: ["novelos", "unidades", "g", "m"].includes(i.unidade) ? i.unidade : "unidades",
+    unidade: Object.hasOwn(UNIDADES, i.unidade) ? i.unidade : "",
   };
   for (const [k, max] of Object.entries(TEXTOS)) r[k] = String(i[k] ?? "").slice(0, max);
+  if (i.foto) {
+    if (typeof i.foto === "string" && i.foto.length <= MAX_FOTO && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(i.foto)) r.foto = i.foto;
+    else avisar("Não foi possível carregar a foto de um item.");
+  }
   return r;
 }
 
 const DESENHOS = {
   fio: (c) => `<circle cx="50" cy="52" r="32" fill="${c}"/><g fill="none" stroke="#4E3550" stroke-opacity=".35" stroke-width="2"><path d="M24 34Q55 45 68 80M36 24Q70 38 79 66M20 50Q42 58 48 83M25 70Q45 40 75 33M38 81Q55 55 82 49"/></g><path d="M70 75q12 16 24 8" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`,
   tinta: (c) => `<rect x="38" y="10" width="24" height="14" rx="3" fill="#4E3550"/><path d="M34 24h32l8 58q0 8-8 8H34q-8 0-8-8z" fill="${c}"/><rect x="34" y="46" width="32" height="24" rx="5" fill="#FFFDF8"/>`,
+  tecido: (c) => `<path d="M22 22h48l10 12v44H30L20 66V30q0-8 8-8z" fill="${c}"/><path d="M30 22v44q0 12-10 0M30 66h50M42 34h27M42 43h27M42 52h27" fill="none" stroke="#4E3550" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`,
   outro: (c) => `<circle cx="50" cy="50" r="34" fill="${c}"/><g fill="#FFFDF8"><circle cx="40" cy="40" r="5"/><circle cx="60" cy="40" r="5"/><circle cx="40" cy="60" r="5"/><circle cx="60" cy="60" r="5"/></g>`,
 };
 
@@ -74,7 +91,7 @@ function desenhar() {
       ariaLabel: d > 0 ? "Aumentar quantidade" : "Diminuir quantidade",
       onclick: () => dados.salvar({ ...i, quantidade: Math.max(0, i.quantidade + d) }).catch(falha),
     });
-    return el("li", {}, abrir, el("div", { className: "quantia" }, passo(-1), `${i.quantidade.toLocaleString("pt-BR")} ${i.unidade}`, passo(1)));
+    return el("li", {}, abrir, el("div", { className: "quantia" }, passo(-1), [i.quantidade.toLocaleString("pt-BR"), i.unidade].filter(Boolean).join(" "), passo(1)));
   }));
 }
 
@@ -89,13 +106,72 @@ const soFio = () => {
   document.querySelectorAll(".so-fio").forEach((e) => (e.hidden = !temFio));
   $("#outro-fio").hidden = !temFio || form.elements.fioOpcao.value !== "Outro";
 };
-const previa = () => { $("#previa").hidden = !foto; if (foto) $("#previa img").src = foto; };
+const previa = () => {
+  $("#previa").hidden = !foto;
+  if (foto) $("#previa img").src = foto;
+  else $("#previa img").removeAttribute("src");
+};
+
+async function prepararFoto(arquivo) {
+  if (!arquivo.type.startsWith("image/") || arquivo.type === "image/svg+xml") throw new Error("Escolha um arquivo de imagem compatível.");
+  if (arquivo.size > 15 * 1024 * 1024) throw new Error("Escolha uma foto de até 15 MB.");
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const imagem = new Image();
+    imagem.src = url;
+    try { await imagem.decode(); }
+    catch { throw new Error("Não foi possível abrir esta imagem. Tente outra."); }
+    if (!imagem.naturalWidth || !imagem.naturalHeight || imagem.naturalWidth * imagem.naturalHeight > 40000000) {
+      throw new Error("As dimensões da foto são grandes demais.");
+    }
+    const escala = Math.min(1, 600 / Math.max(imagem.naturalWidth, imagem.naturalHeight));
+    const tela = document.createElement("canvas");
+    tela.width = Math.max(1, Math.round(imagem.naturalWidth * escala));
+    tela.height = Math.max(1, Math.round(imagem.naturalHeight * escala));
+    const contexto = tela.getContext("2d");
+    if (!contexto) throw new Error("Não foi possível preparar a foto neste navegador.");
+    let resultado;
+    do {
+      contexto.fillStyle = "#fff";
+      contexto.fillRect(0, 0, tela.width, tela.height);
+      contexto.drawImage(imagem, 0, 0, tela.width, tela.height);
+      resultado = tela.toDataURL("image/jpeg", 0.75);
+      if (!resultado.startsWith("data:image/jpeg;base64,")) throw new Error("Não foi possível preparar a foto neste navegador.");
+      if (resultado.length <= MAX_FOTO) return resultado;
+      tela.width = Math.max(1, Math.floor(tela.width * 0.8));
+      tela.height = Math.max(1, Math.floor(tela.height * 0.8));
+    } while (tela.width > 1 && tela.height > 1);
+    throw new Error("Não foi possível reduzir esta foto. Tente outra imagem.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function atualizarUnidades(unidade, preservarAnterior = false) {
+  const campo = form.elements.unidade;
+  const permitidas = UNIDADES_POR_TIPO[form.elements.tipo.value];
+  campo.replaceChildren(...["", ...permitidas].map((valor) => new Option(UNIDADES[valor], valor)));
+  if (preservarAnterior && unidade && !permitidas.includes(unidade)) {
+    const anterior = new Option(`${UNIDADES[unidade]} (anterior; escolha outra)`, unidade);
+    anterior.disabled = true;
+    campo.add(anterior);
+    campo.value = unidade;
+    campo.setCustomValidity("Escolha uma unidade válida para este material.");
+  } else {
+    campo.value = permitidas.includes(unidade) ? unidade : "";
+    campo.setCustomValidity("");
+  }
+}
 
 function editar(item) {
   editando = item;
   form.reset();
-  const v = item || { tipo: "fio", tom: "", quantidade: 1, unidade: "novelos" };
-  for (const k of ["tipo", "tom", "quantidade", "unidade", ...Object.keys(TEXTOS)]) form.elements[k].value = v[k] ?? "";
+  foto = item?.foto || "";
+  $("#erro-foto").hidden = true;
+  previa();
+  const v = item || { tipo: "fio", tom: "", quantidade: 1, unidade: "" };
+  for (const k of ["tipo", "tom", "quantidade", ...Object.keys(TEXTOS)]) form.elements[k].value = v[k] ?? "";
+  atualizarUnidades(v.unidade, true);
   $("#titulo-editor").textContent = item ? "Editar item" : "Guardar item";
   $("#apagar").hidden = !item;
   const opcoes = [...form.elements.fioOpcao.options].map((o) => o.value);
@@ -110,8 +186,53 @@ function editar(item) {
 form.elements.tipo.append(...Object.entries(TIPOS).map(([k, v]) => new Option(v, k)));
 form.elements.tipo.onchange = () => {
   soFio();
-  if (!editando) form.elements.unidade.value = { fio: "novelos", tinta: "ml" }[form.elements.tipo.value] || "unidades";
+  atualizarUnidades(form.elements.unidade.value);
 };
+form.elements.unidade.onchange = () => atualizarUnidades(form.elements.unidade.value);
+
+const entradasFoto = [$("#foto-camera"), $("#foto-arquivo")];
+$("#tirar-foto").onclick = () => entradasFoto[0].click();
+$("#escolher-foto").onclick = () => entradasFoto[1].click();
+const selecionarFoto = async (e) => {
+  const arquivo = e.target.files[0];
+  if (!arquivo) return;
+  const processamento = ++processamentoFoto;
+  $("#guardar-item").disabled = true;
+  $("#erro-foto").hidden = true;
+  $("#status-foto").textContent = "Preparando foto...";
+  $("#status-foto").hidden = false;
+  try {
+    const novaFoto = await prepararFoto(arquivo);
+    if (processamento !== processamentoFoto) return;
+    foto = novaFoto;
+    previa();
+  } catch (erro) {
+    if (processamento !== processamentoFoto) return;
+    $("#erro-foto").textContent = erro.message || "Não foi possível abrir esta imagem. Tente outra.";
+    $("#erro-foto").hidden = false;
+  } finally {
+    if (processamento === processamentoFoto) {
+      $("#guardar-item").disabled = false;
+      $("#status-foto").hidden = true;
+      e.target.value = "";
+    }
+  }
+};
+entradasFoto.forEach((entrada) => (entrada.onchange = selecionarFoto));
+$("#remover-foto").onclick = () => {
+  processamentoFoto++;
+  foto = "";
+  entradasFoto.forEach((entrada) => (entrada.value = ""));
+  $("#guardar-item").disabled = false;
+  $("#status-foto").hidden = true;
+  $("#erro-foto").hidden = true;
+  previa();
+};
+$("#editor").addEventListener("close", () => {
+  processamentoFoto++;
+  $("#guardar-item").disabled = false;
+  $("#status-foto").hidden = true;
+});
 
 form.elements.fioOpcao.onchange = () => {
   const opcao = form.elements.fioOpcao.value;
@@ -161,7 +282,7 @@ form.onsubmit = (e) => {
   e.preventDefault();
   const campos = Object.fromEntries(new FormData(form));
   campos.tom = form.elements.temTom.checked ? campos.tom : "";
-  const item = limpar({ ...editando, ...campos, id: editando?.id || dados.novoId() });
+  const item = limpar({ ...editando, ...campos, foto, id: editando?.id || dados.novoId() });
   dados.salvar(item).catch(falha);
   $("#editor").close();
   editando = null;
@@ -175,22 +296,6 @@ $("#apagar").onclick = () => {
 $("#novo").onclick = () => editar(null);
 $("#busca").oninput = desenhar;
 
-$("#exportar").onclick = () => {
-  const blob = new Blob([JSON.stringify(itens, null, 1)], { type: "text/plain" });
-  const a = el("a", { href: URL.createObjectURL(blob), download: "armarinho-copia.txt" });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
-$("#importar").onchange = async (ev) => {
-  try {
-    const lista = JSON.parse(await ev.target.files[0].text());
-    if (!Array.isArray(lista)) throw 0;
-    const prontos = lista.filter((i) => i && typeof i === "object").map(limpar);
-    if (confirm(`Restaurar ${prontos.length} itens? Itens iguais serão substituídos.`)) dados.salvar(...prontos).catch(falha);
-  } catch { avisar("Esse arquivo não é uma cópia válida."); }
-  ev.target.value = "";
-};
-
 function status(pendente = false) {
   $("#status").textContent = modoTeste ? "Modo de teste: salvo só neste navegador"
     : !navigator.onLine ? "Sem internet: salvando no aparelho"
@@ -199,8 +304,25 @@ function status(pendente = false) {
 addEventListener("online", () => status());
 addEventListener("offline", () => status());
 
+const menu = $("#menu-lateral");
+const botaoMenu = $("#botao-menu");
+const painelMenu = $("#painel-menu");
+let menuFixado = false;
+function mostrarMenu(aberto) {
+  menu.classList.toggle("aberto", aberto);
+  botaoMenu.setAttribute("aria-expanded", String(aberto));
+  painelMenu.hidden = !aberto;
+}
+function fecharMenu() {
+  menuFixado = false;
+  mostrarMenu(false);
+}
+
 if (!modoTeste) {
   const login = $("#form-login");
+  const exclusao = $("#confirmar-exclusao");
+  const formExclusao = $("#form-exclusao");
+  let excluindo = false;
   const campos = () => [login.elements.email.value.trim(), login.elements.senha.value];
   login.onsubmit = (e) => { e.preventDefault(); dados.entrar(...campos()).catch(falha); };
   $("#criar").onclick = () => { if (login.reportValidity()) dados.criar(...campos()).catch(falha); };
@@ -208,19 +330,79 @@ if (!modoTeste) {
     if (!login.elements.email.reportValidity()) return;
     dados.recuperar(campos()[0]).then(() => avisar("Se houver conta, enviamos um e-mail.")).catch(falha);
   };
-  $("#sair").onclick = () => dados.sair().catch(falha);
-  $("#excluir-conta").onclick = () => {
-    const senha = prompt("Isso apaga a conta e todos os itens. Digite sua senha para confirmar:");
-    if (senha) dados.excluirConta(senha).catch(falha);
+  menu.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") mostrarMenu(true);
+  });
+  menu.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse" && !menuFixado && !painelMenu.contains(document.activeElement)) fecharMenu();
+  });
+  botaoMenu.onclick = () => {
+    menuFixado = !menuFixado;
+    mostrarMenu(menuFixado);
   };
-  $("#sair").hidden = $("#excluir-conta").hidden = false;
+  menu.addEventListener("focusout", (e) => {
+    if (!menu.contains(e.relatedTarget)) fecharMenu();
+  });
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target)) fecharMenu();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && botaoMenu.getAttribute("aria-expanded") === "true") {
+      fecharMenu();
+      botaoMenu.focus();
+    }
+  });
+  $("#abrir-conta").onclick = () => {
+    $("#armario").hidden = true;
+    $("#conta").hidden = false;
+    $("#voltar-armario").focus();
+    fecharMenu();
+  };
+  $("#voltar-armario").onclick = () => {
+    $("#conta").hidden = true;
+    $("#armario").hidden = false;
+    botaoMenu.focus();
+  };
+  $("#sair").onclick = async () => {
+    $("#sair").disabled = true;
+    try { await dados.sair(); }
+    catch (e) { falha(e); }
+    finally { $("#sair").disabled = false; }
+  };
+  $("#excluir-conta").onclick = () => exclusao.showModal();
+  $("#cancelar-exclusao").onclick = () => exclusao.close();
+  exclusao.addEventListener("cancel", (e) => { if (excluindo) e.preventDefault(); });
+  exclusao.addEventListener("close", () => {
+    formExclusao.reset();
+    $("#erro-exclusao").hidden = true;
+  });
+  formExclusao.onsubmit = async (e) => {
+    e.preventDefault();
+    excluindo = true;
+    $("#erro-exclusao").hidden = true;
+    formExclusao.querySelectorAll("button").forEach((botao) => (botao.disabled = true));
+    try { await dados.excluirConta(formExclusao.elements.senha.value); }
+    catch (erro) {
+      $("#erro-exclusao").textContent = mensagemErro(erro);
+      $("#erro-exclusao").hidden = false;
+    }
+    finally {
+      excluindo = false;
+      formExclusao.querySelectorAll("button").forEach((botao) => (botao.disabled = false));
+    }
+  };
 }
 
 filtros();
 status();
-dados.iniciar((logado) => {
+dados.iniciar((logado, email) => {
   $("#entrada").hidden = logado;
   $("#armario").hidden = !logado;
+  $("#conta").hidden = true;
+  menu.hidden = !logado || modoTeste;
+  fecharMenu();
+  $("#email-conta").textContent = email || "";
+  if (!logado && $("#confirmar-exclusao").open) $("#confirmar-exclusao").close();
   if (logado) dados.observar((novos, pendente) => { itens = novos.map(limpar); status(pendente); desenhar(); }, falha);
 });
 

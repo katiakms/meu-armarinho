@@ -22,8 +22,23 @@ MEU ARMARINHO (nome provisório)
 
 MODO DE TESTE
 Sem preencher firebase-config.js, funciona sem login e salva só no navegador.
-Para levar o que cadastrou no teste para a conta: "Salvar cópia" antes,
-depois faça login e "Restaurar cópia".
+Os itens cadastrados no modo de teste não são transferidos para a conta.
+
+UNIDADES
+Novos itens começam sem unidade. Fios podem usar novelo ou metros, tintas
+unidade e tecidos metros. Em Outros, permanecem as opções anteriores.
+Ao editar um item com unidade antiga incompatível, escolha outra unidade.
+
+FOTOS
+Cada item pode ter uma foto de até 15 MB, tirada pela câmera em celulares
+compatíveis ou escolhida da galeria. O aplicativo reduz a imagem antes de
+salvá-la junto ao item. Para usar fotos na conta,
+publique a versão atual de firestore.rules no console do Firebase.
+
+CONTA
+No menu lateral, em "Minha conta", é possível sair ou excluir a conta. A exclusão exige
+internet e confirmação da senha, e apaga também os itens salvos.
+A operação não pode ser desfeita.
 
 TESTAR NO COMPUTADOR
 python3 -m http.server   e abra http://localhost:8000

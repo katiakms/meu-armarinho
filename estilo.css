@@ -9,6 +9,11 @@ h1,h2,h3{font-family:Titulo,cursive;margin:0}
 header{background:var(--rosa);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;text-align:center;border-bottom:6px dotted var(--creme)}
 h1{font-size:2rem}
 #status{margin:0;font-size:.85rem}
+#menu-lateral{position:fixed;z-index:5;top:0;left:0;width:min(220px,calc(100vw - 52px));height:100vh;height:100dvh;background:var(--papel);border-right:3px dashed var(--rosa);transform:translateX(-100%);transition:transform .2s ease}
+#menu-lateral.aberto{transform:translateX(0);box-shadow:4px 0 16px #4e355033}
+#botao-menu{position:absolute;top:calc(12px + env(safe-area-inset-top));left:100%;width:44px;height:44px;background:var(--papel);color:var(--tinta);border:2px solid var(--rosa);border-left:0;border-radius:0 12px 12px 0;font-size:1.4rem;cursor:pointer}
+#painel-menu{padding:calc(20px + env(safe-area-inset-top)) 16px 16px}
+@media (prefers-reduced-motion:reduce){#menu-lateral{transition:none}}
 main,.cartao{max-width:900px;margin:16px auto;padding:0 16px}
 .cartao{max-width:380px;background:var(--papel);padding:20px;border:3px dashed var(--lilas);border-radius:22px}
 label{display:block;font-weight:700;font-size:.9rem;margin:10px 0 0}
@@ -30,12 +35,19 @@ h3{font-size:1.1rem}
 small{display:block}
 .quantia{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:8px;font-weight:700;font-size:.9rem;white-space:nowrap}
 .quantia button{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:var(--menta);color:inherit;font-size:1.2rem;cursor:pointer}
-footer{text-align:center;margin-top:24px}
+.zona-perigo{border-top:2px dashed var(--lilas);margin-top:24px;padding-top:18px}
+.zona-perigo p{font-size:.9rem}
+#excluir-conta{color:#9c3148}
+#erro-exclusao{color:#9c3148}
 #novo{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 6px 16px #4e355055;margin:0}
 dialog{width:min(460px,94vw);max-height:92dvh;border:4px dashed var(--rosa);border-radius:24px;background:var(--papel);color:var(--tinta);padding:18px}
 dialog::backdrop{background:#4e355088}
 .dupla{display:grid;grid-template-columns:2fr 1fr;gap:10px}
-#previa img{max-width:140px;border-radius:14px;margin-top:8px;display:block}
+#opcoes-foto{border:0;padding:0;margin:10px 0 0}
+#opcoes-foto legend{font-weight:700;font-size:.9rem}
+#previa img{max-width:140px;max-height:140px;border-radius:14px;margin-top:8px;display:block}
+#erro-foto{color:#9c3148}
+#guardar-item:disabled{opacity:.55;cursor:wait}
 #aviso{position:fixed;left:16px;right:16px;bottom:90px;margin:auto;max-width:420px;background:var(--tinta);color:#fff;border-radius:16px;padding:12px;text-align:center}
 .marcar input{display:inline;width:auto;margin-right:6px}
 #form-item:has([name=temTom]:not(:checked)) [name=tom]{opacity:.25}

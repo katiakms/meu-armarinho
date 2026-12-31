@@ -46,7 +46,7 @@ async function nuvem() {
     location.reload();
   }
   return {
-    iniciar(aoEntrar) { A.onAuthStateChanged(auth, (u) => aoEntrar(!!u)); },
+    iniciar(aoEntrar) { A.onAuthStateChanged(auth, (u) => aoEntrar(!!u, u?.email)); },
     observar(fn, aoErrar) {
       parar();
       parar = F.onSnapshot(colecao(), { includeMetadataChanges: true }, (s) => {
@@ -77,16 +77,20 @@ async function nuvem() {
     },
     async excluirConta(senha) {
       if (!navigator.onLine) throw new Error("É preciso estar online para excluir a conta.");
+      if (pendente) throw new Error("Há mudanças não sincronizadas. Aguarde a sincronização antes de excluir a conta.");
       const u = auth.currentUser;
       await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, senha));
       const docs = (await F.getDocsFromServer(colecao())).docs;
-      parar();
-      for (let i = 0; i < docs.length; i += 400) {
-        const lote = F.writeBatch(db);
-        docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
-        await lote.commit();
+      try {
+        for (let i = 0; i < docs.length; i += 400) {
+          const lote = F.writeBatch(db);
+          docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
+          await lote.commit();
+        }
+        await A.deleteUser(u);
+      } catch (e) {
+        throw new Error(`Não foi possível concluir a exclusão. Alguns itens podem ter sido apagados. ${e.message}`);
       }
-      await A.deleteUser(u);
       await limparAparelho();
     },
   };

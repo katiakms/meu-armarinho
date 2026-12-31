@@ -16,6 +16,14 @@
   <p id="status"></p>
 </header>
 
+<nav id="menu-lateral" aria-label="Menu principal" hidden>
+  <button id="botao-menu" type="button" aria-label="Menu" aria-controls="painel-menu" aria-expanded="false">☰</button>
+  <div id="painel-menu" hidden>
+    <h2>Menu</h2>
+    <button class="link" type="button" id="abrir-conta">Minha conta</button>
+  </div>
+</nav>
+
 <section id="entrada" class="cartao" hidden>
   <h2>Entrar no seu armário</h2>
   <form id="form-login">
@@ -32,14 +40,35 @@
   <nav id="filtros"></nav>
   <p id="resumo"></p>
   <ul id="itens"></ul>
-  <footer>
-    <button class="botao leve" id="exportar">Salvar cópia</button>
-    <label class="botao leve">Restaurar cópia<input id="importar" type="file" accept=".txt,.json" hidden></label>
-    <button class="link" id="sair" hidden>Sair</button>
-    <button class="link" id="excluir-conta" hidden>Excluir conta</button>
-  </footer>
   <button id="novo" class="botao">+ Guardar item</button>
 </main>
+
+<main id="conta" hidden>
+  <section class="cartao">
+    <h2>Minha conta</h2>
+    <p id="email-conta"></p>
+    <button class="botao leve" type="button" id="voltar-armario">Voltar ao armário</button>
+    <button class="botao leve" type="button" id="sair">Sair</button>
+    <div class="zona-perigo">
+      <h3>Excluir conta</h3>
+      <p>Esta ação apaga sua conta e todos os itens salvos. Ela não pode ser desfeita.</p>
+      <button class="link" type="button" id="excluir-conta">Excluir minha conta</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="confirmar-exclusao" aria-labelledby="titulo-exclusao">
+  <form id="form-exclusao">
+    <h2 id="titulo-exclusao">Excluir conta?</h2>
+    <p>Esta ação apaga permanentemente sua conta e todos os seus itens. Para confirmar, digite sua senha.</p>
+    <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+    <p id="erro-exclusao" role="alert" hidden></p>
+    <div class="acoes">
+      <button class="botao" type="submit">Excluir conta e itens</button>
+      <button class="botao leve" type="button" id="cancelar-exclusao">Cancelar</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="editor">
   <form id="form-item" method="dialog">
@@ -47,8 +76,22 @@
     <label>Material <select name="tipo"></select></label>
     <label>Nome <input name="nome" maxlength="80" placeholder="Ex.: Amigurumi soft"></label>
     <label>Marca <input name="marca" maxlength="60"></label>
+    <fieldset id="opcoes-foto">
+      <legend>Foto</legend>
+      <button class="botao leve" id="tirar-foto" type="button">Tirar foto</button>
+      <input id="foto-camera" type="file" accept="image/*" capture="environment" hidden>
+      <button class="botao leve" id="escolher-foto" type="button">Escolher da galeria</button>
+      <input id="foto-arquivo" type="file" accept="image/*" hidden>
+    </fieldset>
+    <small>Imagem de até 15 MB. A foto será reduzida para salvar.</small>
+    <p id="status-foto" role="status" hidden></p>
+    <p id="erro-foto" role="alert" hidden></p>
+    <div id="previa" hidden>
+      <img alt="Prévia da foto do item">
+      <button class="link" id="remover-foto" type="button">Remover foto</button>
+    </div>
     <div class="dupla">
-      <label>Nome da cor <input name="cor" maxlength="40" placeholder="Rosa chá"></label>
+      <label>Cor <input name="cor" maxlength="40" placeholder="Rosa chá"></label>
       <label>Tom <input name="tom" type="color"></label>
     </div>
     <label class="marcar"><input type="checkbox" name="temTom"> Informar tom</label>
@@ -69,11 +112,11 @@
     <label>Lote <input name="lote" maxlength="40"></label>
     <div class="dupla">
       <label>Quantidade <input name="quantidade" type="number" min="0" step="any" inputmode="decimal" required></label>
-      <label>Unidade <select name="unidade"><option>novelos<option>unidades<option>g<option>m</select></label>
+      <label>Unidade <select name="unidade"><option value="">--</option></select></label>
     </div>
     <label>Anotações <textarea name="notas" maxlength="500" rows="2"></textarea></label>
     <div class="acoes">
-      <button class="botao" value="salvar">Guardar</button>
+      <button class="botao" id="guardar-item" value="salvar">Guardar</button>
       <button class="botao leve" value="cancelar" formnovalidate>Cancelar</button>
       <button class="link" type="button" id="apagar">Apagar item</button>
     </div>
