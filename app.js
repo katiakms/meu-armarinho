@@ -11,8 +11,9 @@ const UNIDADES_POR_TIPO = {
 };
 const MAX_FOTO = 160000;
 const TEXTOS = { nome: 80, marca: 60, cor: 40, fio: 40, espessura: 30, agulha: 30, lote: 40, notas: 500 };
-let itens = [], filtro = "todos", editando = null;
+let itens = [], compras = [], filtro = "todos", editando = null;
 let foto = "", processamentoFoto = 0;
+let versaoSessao = 0;
 
 function avisar(texto) {
   const a = $("#aviso");
@@ -31,7 +32,7 @@ const ERROS = {
   "auth/network-request-failed": "Sem internet. O primeiro acesso precisa de conexão.",
   "auth/invalid-email": "E-mail inválido.",
   "permission-denied": "Acesso negado. Confira as regras do Firestore.",
-  QuotaExceededError: "O espaço do navegador está cheio. Tente sem foto.",
+  QuotaExceededError: "O espaço do navegador está cheio. Libere espaço e tente novamente.",
 };
 const mensagemErro = (e) => ERROS[e.code] || ERROS[e.name] || e.message;
 const falha = (e) => avisar(mensagemErro(e));
@@ -296,7 +297,9 @@ $("#apagar").onclick = () => {
 $("#novo").onclick = () => editar(null);
 $("#busca").oninput = desenhar;
 
-function status(pendente = false) {
+let sincronizando = false;
+function status(pendente = sincronizando) {
+  sincronizando = pendente;
   $("#status").textContent = modoTeste ? "Modo de teste: salvo só neste navegador"
     : !navigator.onLine ? "Sem internet: salvando no aparelho"
     : pendente ? "Sincronizando..." : "";
@@ -342,7 +345,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 function mostrarPagina(pagina) {
-  for (const id of ["armario", "conta", "conversor"]) $(`#${id}`).hidden = id !== pagina;
+  for (const id of ["armario", "conta", "compras", "conversor"]) $(`#${id}`).hidden = id !== pagina;
   fecharMenu();
 }
 $("#abrir-conta").hidden = modoTeste;
@@ -353,6 +356,10 @@ $("#abrir-conta").onclick = () => {
 $("#abrir-armario").onclick = () => {
   mostrarPagina("armario");
   $("#busca").focus();
+};
+$("#abrir-compras").onclick = () => {
+  mostrarPagina("compras");
+  $("#nome-compra").focus();
 };
 $("#abrir-conversor").onclick = () => {
   mostrarPagina("conversor");
@@ -406,6 +413,59 @@ medidaValor.oninput = converterMedida;
 medidaDe.onchange = medidaPara.onchange = converterMedida;
 atualizarMedidas();
 
+function desenharCompras() {
+  const lista = $("#lista-compras");
+  const focoAtual = document.activeElement;
+  const linhaAtiva = focoAtual.closest("#lista-compras li");
+  const idAtivo = linhaAtiva?.dataset.id;
+  let novoFoco;
+  $("#resumo-compras").textContent = compras.length ? "" : "Sua lista está vazia.";
+  const linhas = compras.map((compra) => {
+    const marcar = el("input", {
+      type: "checkbox", checked: compra.comprado,
+      onchange: (e) => {
+        dados.salvarCompra({ ...compra, comprado: e.target.checked }).catch((erro) => {
+          e.target.checked = compra.comprado;
+          falha(erro);
+        });
+      },
+    });
+    const nome = el("label", { className: compra.comprado ? "comprado" : "" }, marcar, el("span", { textContent: compra.nome }));
+    const remover = el("button", {
+      className: "link", type: "button", textContent: "Remover",
+      ariaLabel: `Remover ${compra.nome}`,
+      onclick: () => dados.apagarCompra(compra.id).catch(falha),
+    });
+    const linha = el("li", {}, nome, remover);
+    linha.dataset.id = compra.id;
+    if (compra.id === idAtivo) novoFoco = focoAtual === linhaAtiva.querySelector("input") ? marcar : remover;
+    return linha;
+  });
+  lista.replaceChildren(...linhas);
+  if (linhaAtiva && !$("#compras").hidden) (novoFoco || $("#nome-compra")).focus({ preventScroll: true });
+}
+
+$("#form-compra").onsubmit = (e) => {
+  e.preventDefault();
+  const campo = $("#nome-compra");
+  const nome = campo.value.trim();
+  if (!nome) {
+    campo.setCustomValidity("Digite o nome do item.");
+    campo.reportValidity();
+    campo.setCustomValidity("");
+    return;
+  }
+  const compra = { id: dados.novoId(), nome, comprado: false };
+  const sessao = versaoSessao;
+  campo.value = "";
+  dados.salvarCompra(compra).catch((erro) => {
+    if (sessao !== versaoSessao) return;
+    if (!campo.value) campo.value = nome;
+    falha(erro);
+  });
+  campo.focus();
+};
+
 if (!modoTeste) {
   const login = $("#form-login");
   const exclusao = $("#confirmar-exclusao");
@@ -451,15 +511,25 @@ if (!modoTeste) {
 filtros();
 status();
 dados.iniciar((logado, email) => {
+  versaoSessao++;
   $("#entrada").hidden = logado;
   $("#armario").hidden = !logado;
   $("#conta").hidden = true;
+  $("#compras").hidden = true;
   $("#conversor").hidden = true;
   menu.hidden = !logado;
   fecharMenu();
   $("#email-conta").textContent = email || "";
   if (!logado && $("#confirmar-exclusao").open) $("#confirmar-exclusao").close();
-  if (logado) dados.observar((novos, pendente) => { itens = novos.map(limpar); status(pendente); desenhar(); }, falha);
+  if (logado) {
+    dados.observar((novos, pendente) => { itens = novos.map(limpar); status(pendente); desenhar(); }, falha);
+    dados.observarCompras((novas, pendente) => { compras = novas; status(pendente); desenharCompras(); }, falha);
+  } else {
+    compras = [];
+    $("#form-compra").reset();
+    desenharCompras();
+    status(false);
+  }
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
