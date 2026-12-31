@@ -1,0 +1,33 @@
+MEU ARMARINHO (nome provisório)
+
+1) FIREBASE
+- Em console.firebase.google.com, crie um projeto.
+- Authentication > Método de login > ative "E-mail/senha".
+- Firestore Database > Criar banco (região southamerica-east1, São Paulo), modo de produção.
+- Firestore > Regras: cole o conteúdo de firestore.rules e publique.
+- Configurações do projeto > Seus apps > Web (</>): copie apiKey, authDomain,
+  projectId e appId para firebase-config.js.
+  (Essa chave pode ficar no GitHub; quem protege os dados são as regras.)
+
+2) GITHUB PAGES
+- Crie um repositório e envie TODO o conteúdo desta pasta (com vendor, fonts e icons).
+- Settings > Pages > Deploy from a branch > main / (root).
+- No Firebase: Authentication > Configurações > Domínios autorizados >
+  adicione seuusuario.github.io
+
+3) NO CELULAR
+- Abra o endereço uma vez com internet e faça login.
+- Android (Chrome): menu > Instalar app / Adicionar à tela inicial.
+- iPhone (Safari): Compartilhar > Adicionar à Tela de Início.
+
+MODO DE TESTE
+Sem preencher firebase-config.js, funciona sem login e salva só no navegador.
+Para levar o que cadastrou no teste para a conta: "Salvar cópia" antes,
+depois faça login e "Restaurar cópia".
+
+TESTAR NO COMPUTADOR
+python3 -m http.server   e abra http://localhost:8000
+(abrir o index.html com duplo clique não funciona)
+
+PARA DEPOIS
+App nas lojas com Capacitor; política de privacidade (exigida pelas lojas).

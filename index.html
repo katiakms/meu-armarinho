@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F48FB1">
+<title>Meu Armarinho</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/icone-180.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Meu Armarinho</h1>
+  <p id="status"></p>
+</header>
+
+<section id="entrada" class="cartao" hidden>
+  <h2>Entrar no seu armário</h2>
+  <form id="form-login">
+    <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+    <label>Senha <input name="senha" type="password" autocomplete="current-password" minlength="6" required></label>
+    <button class="botao">Entrar</button>
+    <button class="botao leve" type="button" id="criar">Criar conta</button>
+    <button class="link" type="button" id="esqueci">Esqueci a senha</button>
+  </form>
+</section>
+
+<main id="armario" hidden>
+  <input id="busca" type="search" placeholder="Buscar por cor, marca, lote..." aria-label="Buscar">
+  <nav id="filtros"></nav>
+  <p id="resumo"></p>
+  <ul id="itens"></ul>
+  <footer>
+    <button class="botao leve" id="exportar">Salvar cópia</button>
+    <label class="botao leve">Restaurar cópia<input id="importar" type="file" accept=".txt,.json" hidden></label>
+    <button class="link" id="sair" hidden>Sair</button>
+    <button class="link" id="excluir-conta" hidden>Excluir conta</button>
+  </footer>
+  <button id="novo" class="botao">+ Guardar item</button>
+</main>
+
+<dialog id="editor">
+  <form id="form-item" method="dialog">
+    <h2 id="titulo-editor"></h2>
+    <label>Material <select name="tipo"></select></label>
+    <label>Nome <input name="nome" maxlength="80" placeholder="Ex.: Amigurumi soft"></label>
+    <label>Marca <input name="marca" maxlength="60"></label>
+    <div class="dupla">
+      <label>Nome da cor <input name="cor" maxlength="40" placeholder="Rosa chá"></label>
+      <label>Tom <input name="tom" type="color"></label>
+    </div>
+    <label class="marcar"><input type="checkbox" name="temTom"> Informar tom</label>
+    <label class="so-fio">Tipo de fio
+        <select name="fioOpcao">
+          <option value="">Escolha...</option>
+          <option>Algodão</option><option>Lã</option><option>Acrílico</option><option>Barbante</option>
+          <option>Malha</option><option>Linho</option><option>Bambu</option><option>Misto</option>
+          <option>Outro</option>
+        </select>
+    </label>
+<label id="outro-fio" hidden>Qual fio? <input name="fio" maxlength="40"></label>
+    <datalist id="fios"><option>Algodão<option>Lã<option>Acrílico<option>Barbante<option>Malha<option>Linho<option>Bambu<option>Misto</datalist>
+    <div class="dupla so-fio">
+      <label>Espessura <input name="espessura" maxlength="30" placeholder="Tex 492"></label>
+      <label>Agulha <input name="agulha" maxlength="30" placeholder="3,0 mm"></label>
+    </div>
+    <label>Lote <input name="lote" maxlength="40"></label>
+    <div class="dupla">
+      <label>Quantidade <input name="quantidade" type="number" min="0" step="any" inputmode="decimal" required></label>
+      <label>Unidade <select name="unidade"><option>novelos<option>unidades<option>g<option>m</select></label>
+    </div>
+    <label>Anotações <textarea name="notas" maxlength="500" rows="2"></textarea></label>
+    <div class="acoes">
+      <button class="botao" value="salvar">Guardar</button>
+      <button class="botao leve" value="cancelar" formnovalidate>Cancelar</button>
+      <button class="link" type="button" id="apagar">Apagar item</button>
+    </div>
+  </form>
+</dialog>
+
+<p id="aviso" role="status" hidden></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>
